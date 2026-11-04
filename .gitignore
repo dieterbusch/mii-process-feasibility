@@ -76,7 +76,9 @@
 /mii-process-feasibility-tools/mii-process-feasibility-test-data-generator/cert/*.txt
 /mii-process-feasibility-tools/mii-process-feasibility-test-data-generator/config/*.properties
 /mii-process-feasibility-tools/mii-process-feasibility-test-data-generator/target/
-
+/cert/*/
+/cert/*
+‚
 /docker/bpe/plugin/*.jar
 /docker/bpe/process/*.jar
 
