@@ -171,8 +171,9 @@ public class FeasibilityConfig {
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
-    public StoreFeasibilityResourcesLocally storeFeasibilityResourcesLocally(){
-        return new StoreFeasibilityResourcesLocally(api);
+    public StoreFeasibilityResourcesLocally storeFeasibilityResourcesLocally(FeasibilitySettings feasibilitySettings){
+        return new StoreFeasibilityResourcesLocally(api,
+                feasibilitySettings.general().requestTaskTimeout());
     }
 
     @Bean
