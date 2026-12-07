@@ -16,19 +16,20 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <compileSource>17</compileSource>
         <compileTarget>17</compileTarget>
-        <dsf.version>1.8.0</dsf.version>
-        <hapi.fhir.version>5.2.1</hapi.fhir.version>
-        <testcontainers.version>1.21.4</testcontainers.version>
+        <dsf.version>1.9.0</dsf.version>
+        <hapi.fhir.version>5.1.0</hapi.fhir.version>
+        <testcontainers.version>1.21.3</testcontainers.version>
     </properties>
 
     <name>MII Processes Feasibility</name>
-    <description>Business processes for the MII feasibility project as plugins for the HiGHmed Data Sharing Framework.
+    <description>Business processes for the MII feasibility project as plugins for the Data Sharing Framework.
     </description>
     <url>https://github.com/medizininformatik-initiative/mii-process-feasibility</url>
 
     <scm>
         <connection>scm:git:git://github.com/nmedizininformatik-initiative/mii-process-feasibility.git</connection>
-        <developerConnection>scm:git:git@github.com:medizininformatik-initiative/mii-process-feasibility.git</developerConnection>
+        <developerConnection>scm:git:git@github.com:medizininformatik-initiative/mii-process-feasibility.git
+        </developerConnection>
         <url>https://github.com/medizininformatik-initiative/mii-process-feasibility</url>
     </scm>
 
@@ -71,12 +72,12 @@
             <dependency>
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-core</artifactId>
-                <version>5.19.0</version>
+                <version>5.20.0</version>
             </dependency>
             <dependency>
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-junit-jupiter</artifactId>
-                <version>5.19.0</version>
+                <version>5.20.0</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -87,7 +88,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
-                    <version>3.14.0</version>
+                    <version>3.14.1</version>
                     <configuration>
                         <source>${compileSource}</source>
                         <target>${compileTarget}</target>
@@ -96,7 +97,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-jar-plugin</artifactId>
-                    <version>3.4.2</version>
+                    <version>3.5.0</version>
                     <configuration>
                         <archive>
                             <manifest>
@@ -118,23 +119,23 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-javadoc-plugin</artifactId>
-                    <version>3.11.3</version>
+                    <version>3.12.0</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.5.3</version>
+                    <version>3.5.4</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-failsafe-plugin</artifactId>
                     <!-- latest version 3.0.0-M5 not working, with jetty integraiton tests -->
-                    <version>3.5.3</version>
+                    <version>3.5.4</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-shade-plugin</artifactId>
-                    <version>3.6.0</version>
+                    <version>3.6.1</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -154,7 +155,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>exec-maven-plugin</artifactId>
-                    <version>3.5.1</version>
+                    <version>3.6.2</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -234,55 +235,6 @@
                         </fileset>
                         <fileset>
                             <directory>mii-process-feasibility-docker-test-setup/zars/fhir/app/log</directory>
-                            <includes>
-                                <include>*.log</include>
-                                <include>*.log.gz</include>
-                            </includes>
-                            <followSymlinks>false</followSymlinks>
-                        </fileset>
-
-                        <fileset>
-                            <directory>mii-process-feasibility-docker-test-setup/broker-dic-5/fhir/app/log</directory>
-                            <includes>
-                                <include>*.log</include>
-                                <include>*.log.gz</include>
-                            </includes>
-                            <followSymlinks>false</followSymlinks>
-                        </fileset>
-                        <fileset>
-                            <directory>mii-process-feasibility-docker-test-setup/broker-dic-5/bpe/app/log</directory>
-                            <includes>
-                                <include>*.log</include>
-                                <include>*.log.gz</include>
-                            </includes>
-                            <followSymlinks>false</followSymlinks>
-                        </fileset>
-                        <fileset>
-                            <directory>mii-process-feasibility-docker-test-setup/broker-dic-6/fhir/app/log</directory>
-                            <includes>
-                                <include>*.log</include>
-                                <include>*.log.gz</include>
-                            </includes>
-                            <followSymlinks>false</followSymlinks>
-                        </fileset>
-                        <fileset>
-                            <directory>mii-process-feasibility-docker-test-setup/broker-dic-6/bpe/app/log</directory>
-                            <includes>
-                                <include>*.log</include>
-                                <include>*.log.gz</include>
-                            </includes>
-                            <followSymlinks>false</followSymlinks>
-                        </fileset>
-                        <fileset>
-                            <directory>mii-process-feasibility-docker-test-setup/broker/fhir/app/log</directory>
-                            <includes>
-                                <include>*.log</include>
-                                <include>*.log.gz</include>
-                            </includes>
-                            <followSymlinks>false</followSymlinks>
-                        </fileset>
-                        <fileset>
-                            <directory>mii-process-feasibility-docker-test-setup/broker/bpe/app/log</directory>
                             <includes>
                                 <include>*.log</include>
                                 <include>*.log.gz</include>

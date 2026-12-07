@@ -2,69 +2,56 @@ package de.medizininformatik_initiative.process.feasibility.spring.config;
 
 import ca.uhn.fhir.rest.client.api.IGenericClient;
 import de.medizininformatik_initiative.process.feasibility.*;
+import de.medizininformatik_initiative.process.feasibility.FeasibilityCachingLaplaceCountObfuscator;
+import de.medizininformatik_initiative.process.feasibility.FeasibilityProcessPluginDeploymentStateListener;
+import de.medizininformatik_initiative.process.feasibility.FeasibilitySettings;
+import de.medizininformatik_initiative.process.feasibility.Obfuscator;
+import de.medizininformatik_initiative.process.feasibility.RateLimit;
 import de.medizininformatik_initiative.process.feasibility.client.flare.FlareWebserviceClient;
 import de.medizininformatik_initiative.process.feasibility.listener.SetCorrelationKeyListener;
 import de.medizininformatik_initiative.process.feasibility.message.SendDicRequest;
 import de.medizininformatik_initiative.process.feasibility.message.SendDicResponse;
 import de.medizininformatik_initiative.process.feasibility.service.*;
 import dev.dsf.bpe.v1.ProcessPluginApi;
-import dev.dsf.bpe.v1.documentation.ProcessDocumentation;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.ConfigurableBeanFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Scope;
 
-import java.time.Duration;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static de.medizininformatik_initiative.process.feasibility.variables.ConstantsFeasibility.*;
 
 @Configuration
 public class FeasibilityConfig {
 
-    private final IGenericClient storeClient;
-
     @Autowired private ProcessPluginApi api;
 
-    private final EvaluationSettingsProvider evaluationSettingsProvider;
-    private final FlareWebserviceClient flareWebserviceClient;
-
-    @ProcessDocumentation(
-            processNames = { "medizininformatik-initiativede_feasibilityRequest" },
-            description = "The maximum allowed time duration between creation of the initial request task for the HRP and the start of the request process after which the task execution is skipped, given in ISO 8601 format")
-    @Value("#{T(java.time.Duration).parse('${de.medizininformatik_initiative.feasibility_dsf_process.task.request.timeout:PT5M}')}")
-    private Duration taskRequestTimeout;
-
-    public FeasibilityConfig(@Qualifier("store-client") IGenericClient storeClient,
-                             EvaluationSettingsProvider evaluationSettingsProvider,
-                             FlareWebserviceClient flareWebserviceClient) {
-        this.storeClient = storeClient;
-        this.evaluationSettingsProvider = evaluationSettingsProvider;
-        this.flareWebserviceClient = flareWebserviceClient;
+    public FeasibilityConfig() {
     }
 
     @Bean
     public Obfuscator<Integer> feasibilityCountObfuscator() {
-        return new FeasibilityCachingLaplaceCountObfuscator(
-                evaluationSettingsProvider.resultObfuscationLaplaceSensitivity(),
-                evaluationSettingsProvider.resultObfuscationLaplaceEpsilon());
+        return new FeasibilityCachingLaplaceCountObfuscator(DEFAULT_OBFUSCATION_LAPLACE_SENSITIVITY,
+                DEFAULT_OBFUSCATION_LAPLACE_EPSILON);
     }
-
-    //
-    // process requestFeasibility implementations
-    //
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
-    public SelectRequestTargets selectRequestTargets() {
-        return new SelectRequestTargets(api, evaluationSettingsProvider, taskRequestTimeout);
+    public SelectRequestTargets selectRequestTargets(FeasibilitySettings feasibilitySettings) {
+        return new SelectRequestTargets(api, feasibilitySettings.general().requestTaskTimeout());
     }
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
     public SendDicRequest sendDicRequests() {
-        return new SendDicRequest(api, evaluationSettingsProvider.requestOrganizationIdentifierValue());
+        return new SendDicRequest(api);
     }
+
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
@@ -96,9 +83,14 @@ public class FeasibilityConfig {
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
-    public EvaluateRequestRate requestRateLimiter() {
-        return new EvaluateRequestRate(new RateLimit(evaluationSettingsProvider.getRateLimitCount(),
-                evaluationSettingsProvider.getRateLimitTimeIntervalDuration()), api);
+    public EvaluateRequestRate requestRateLimiters(FeasibilitySettings feasibilitySettings) {
+        return new EvaluateRequestRate(api,
+                feasibilitySettings.networks().entrySet().stream()
+                        .collect(Collectors.toMap(Map.Entry::getKey,
+                                e -> Optional.ofNullable(e.getValue().rateLimit())
+                                        .map(r -> new RateLimit(r.count(), r.interval()))
+                                        .orElse(new RateLimit(DEFAULT_RATE_LIMIT_COUNT,
+                                                DEFAULT_RATE_LIMIT_DURATION)))));
     }
 
     @Bean
@@ -109,8 +101,8 @@ public class FeasibilityConfig {
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
-    public SetupEvaluationSettings setupEvaluationSettings() {
-        return new SetupEvaluationSettings(evaluationSettingsProvider, api);
+    public SetupEvaluationSettings setupEvaluationSettings(FeasibilitySettings feasibilitySettings) {
+        return new SetupEvaluationSettings(feasibilitySettings, api);
     }
 
     @Bean
@@ -121,20 +113,23 @@ public class FeasibilityConfig {
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
-    public StoreFeasibilityResources storeFeasibilityResources() {
-        return new StoreFeasibilityResources(storeClient, api, new FeasibilityResourceCleaner());
+    public StoreFeasibilityResources storeFeasibilityResources(Map<String, Set<String>> networkStores,
+                                                               Map<String, IGenericClient> storeClients) {
+        return new StoreFeasibilityResources(networkStores, storeClients, api, new FeasibilityResourceCleaner());
     }
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
-    public EvaluateCqlMeasure evaluateCqlMeasure() {
-        return new EvaluateCqlMeasure(storeClient, api);
+    public EvaluateCQLMeasure evaluateCqlMeasure(Map<String, Set<String>> networkStores,
+                                                 Map<String, IGenericClient> storeClients) {
+        return new EvaluateCQLMeasure(networkStores, storeClients, api);
     }
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
-    public EvaluateStructuredQueryMeasure evaluateStructureQueryMeasure() {
-        return new EvaluateStructuredQueryMeasure(flareWebserviceClient, api);
+    public EvaluateCCDLMeasure evaluateStructureQueryMeasure(Map<String, Set<String>> networkStores,
+                                                             Map<String, FlareWebserviceClient> flareClients) {
+        return new EvaluateCCDLMeasure(networkStores, flareClients, api);
     }
 
     @Bean
@@ -158,22 +153,27 @@ public class FeasibilityConfig {
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
     public SendDicResponse sendDicResponse() {
-        return new SendDicResponse(api, evaluationSettingsProvider);
+        return new SendDicResponse(api);
     }
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
-    public FeasibilityProcessPluginDeploymentStateListener deploymentStateListener() {
-        return new FeasibilityProcessPluginDeploymentStateListener(evaluationSettingsProvider.evaluationStrategy(),
-                storeClient, flareWebserviceClient);
+    public MergeMeasureResults mergeMeasureResults() {
+        return new MergeMeasureResults(api);
     }
-
-    //feasibilityDistribution
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
-    public StoreFeasibilityResourcesLocally storeFeasibilityResourcesLocally() {
-        return new StoreFeasibilityResourcesLocally(api);
+    public FeasibilityProcessPluginDeploymentStateListener deploymentStateListener(Map<String, IGenericClient> storeClients,
+                                                                                   Map<String, FlareWebserviceClient> flareClients) {
+        return new FeasibilityProcessPluginDeploymentStateListener(storeClients, flareClients);
+    }
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    public StoreFeasibilityResourcesLocally storeFeasibilityResourcesLocally(FeasibilitySettings feasibilitySettings){
+        return new StoreFeasibilityResourcesLocally(api,
+                feasibilitySettings.general().requestTaskTimeout());
     }
 
     @Bean
